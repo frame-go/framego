@@ -105,7 +105,10 @@ func (c *AccessController) checkAccess(ctx context.Context, method string) error
 	if !ok {
 		return errors.New("peer_not_found_in_context").WithGRPCCode(codes.Unauthenticated)
 	}
-	authType := client.AuthInfo.AuthType()
+	authType := ""
+	if client.AuthInfo != nil {
+		authType = client.AuthInfo.AuthType()
+	}
 	switch authType {
 	case "inproc":
 		if c.checkServiceAccess(anonymousServiceName, method) {

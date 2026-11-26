@@ -5,7 +5,10 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"os"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"google.golang.org/grpc"
@@ -24,7 +27,7 @@ func serveHttpService(ctx context.Context, name string, httpHandler http.Handler
 		Handler: httpHandler,
 	}
 
-	lis, err := net.Listen("tcp", endpoint)
+	lis, err := listen(endpoint)
 	if err != nil {
 		ctxLogger.Error().Err(err).Msg("http_server_listen_error")
 		return err
@@ -67,14 +70,13 @@ func serveGrpcService(ctx context.Context, name string, grpcServer *grpc.Server,
 	ctxLogger := log.Logger.With().Str("service", name).Str("type", "grpc").Str("endpoint", endpoint).Logger()
 	ctxLogger.Info().Msg("start_serving_grpc_server")
 
-	ln, err := net.Listen("tcp", endpoint)
+	ln, err := listen(endpoint)
 	if err != nil {
 		ctxLogger.Error().Err(err).Msg("grpc_server_listen_error")
 		return err
 	}
 
 	go func() {
-		defer wg.Done()
 		err := grpcServer.Serve(ln)
 		if err != nil {
 			ctxLogger.Error().Err(err).Msg("run_groc_server_error")
@@ -85,6 +87,8 @@ func serveGrpcService(ctx context.Context, name string, grpcServer *grpc.Server,
 	}()
 
 	go func() {
+		defer wg.Done()
+
 		<-ctx.Done()
 		ctxLogger.Warn().Msg("stopping_grpc_server")
 
@@ -110,4 +114,30 @@ func serveGrpcService(ctx context.Context, name string, grpcServer *grpc.Server,
 	}()
 
 	return nil
+}
+
+func listen(endpoint string) (net.Listener, error) {
+	path, ok := unixSocketPath(endpoint)
+	if !ok {
+		return net.Listen("tcp", endpoint)
+	}
+	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSocket != 0 {
+		// Only a socket that refuses connections is stale: a live one is left, so the listen fails with address in use.
+		conn, err := net.Dial("unix", path)
+		if err == nil {
+			_ = conn.Close()
+		} else if errors.Is(err, syscall.ECONNREFUSED) {
+			if err := os.Remove(path); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return net.Listen("unix", path)
+}
+
+func unixSocketPath(endpoint string) (string, bool) {
+	if path, ok := strings.CutPrefix(endpoint, "unix://"); ok {
+		return path, true
+	}
+	return strings.CutPrefix(endpoint, "unix:")
 }

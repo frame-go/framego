@@ -307,12 +307,12 @@ Below are configuration items under `app`.
 |--------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|---------------------------------------|
 | name                                 | Name of app                                                                                                                 | `iam`                                 |
 | observable                           | Built-in observable services for debug, monitoring, etc.                                                                    |                                       |
-| observable.endpoints.http            | HTTP endpoint for observable service.                                                                                       | `:8080`                               |
+| observable.endpoints.http            | HTTP endpoint for observable service, a TCP address or a unix socket (`unix:<path>`).                                       | `:8080`                               |
 | observable.modules                   | Enable built-in observable modules. <br>Details of available modules refer to below.                                        | `- pprof`                             |
 | services                             | List of application services.                                                                                               |                                       |
 | services[].name                      | Name of service                                                                                                             | `iam`                                 |
-| services[].endpoint.grpc             | gRPC endpoint for this service.                                                                                             | `:9000`                               |
-| services[].endpoint.http             | HTTP endpoint for this service.                                                                                             | `:8000`                               |
+| services[].endpoints.grpc            | gRPC endpoint for this service, a TCP address or a unix socket (`unix:<path>`).                                             | `:9000`                               |
+| services[].endpoints.http            | HTTP endpoint for this service, a TCP address or a unix socket (`unix:<path>`).                                             | `:8000`                               |
 | services[].security.grpc             | gRPC server TLS configuration. <br>Optional, accept insecure connection if not configured.                                  |                                       |
 | services[].security.grpc.key         | TLS server key.                                                                                                             | `./keys/service.pem`                  |
 | services[].security.grpc.cert        | TLS server certificate chain.                                                                                               | `./keys/service.crt`                  |
@@ -324,7 +324,7 @@ Below are configuration items under `app`.
 | clients.gprc.middlewares             | Enable built-in middlewares/interceptors for all gRPC clients. <br>Details of available middlewares refer to below.         | `- metrics`                           |
 | clients.grpc.servers                 | Server of gRPC clients.                                                                                                     |                                       |
 | clients.grpc.servers[].name          | Name of gRPC server to fetch the client interface. <br>This name will also be verified for connection TLS CA is configured. | `iam`                                 |
-| clients.grpc.servers[].endpoint      | Endpoint of gRPC server.                                                                                                    | `127.0.0.1:9000`                      |
+| clients.grpc.servers[].endpoint      | Endpoint of gRPC server, a TCP address or a unix socket (`unix:<path>`).                                                    | `127.0.0.1:9000`                      |
 | clients.grpc.servers[].security      | gRPC client TLS configuration. <br>Optional, use insecure connection if not configured.                                     |                                       |
 | clients.grpc.servers[].security.key  | TLS client key.                                                                                                             | `./keys/service.pem`                  |
 | clients.grpc.servers[].security.cert | TLS client certificate chain.                                                                                               | `./keys/service.crt`                  |

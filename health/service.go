@@ -6,8 +6,10 @@ import (
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health/grpc_health_v1"
 
+	"github.com/frame-go/framego/errors"
 	"github.com/frame-go/framego/health/proto"
 )
 
@@ -42,14 +44,20 @@ func (s *healthServer) Watch(request *grpc_health_v1.HealthCheckRequest, stream 
 	resp := &grpc_health_v1.HealthCheckResponse{}
 	ch := s.newStatusChan()
 	defer s.removeStatusChan(ch)
-	for status := range ch {
-		fillProtoStatus(resp, status)
-		err := stream.Send(resp)
-		if err != nil {
-			return err
+	for {
+		select {
+		case <-stream.Context().Done():
+			return stream.Context().Err()
+		case <-s.reporter.StopChan():
+			return errors.New("health_reporter_stopped").WithGRPCCode(codes.Unavailable)
+		case status := <-ch:
+			fillProtoStatus(resp, status)
+			err := stream.Send(resp)
+			if err != nil {
+				return err
+			}
 		}
 	}
-	return nil
 }
 
 func (s *healthServer) newStatusChan() chan Status {
@@ -67,6 +75,7 @@ func (s *healthServer) removeStatusChan(ch chan Status) {
 	for i := range s.statusChans {
 		if s.statusChans[i] == ch {
 			s.statusChans = append(s.statusChans[:i], s.statusChans[i+1:]...)
+			break
 		}
 	}
 	close(ch)
@@ -76,6 +85,11 @@ func (s *healthServer) broadcastStatus() {
 	for status := range s.reporter.StatusReportChan() {
 		s.statusReportLock.Lock()
 		for _, ch := range s.statusChans {
+			// Keep only the latest status, so a watcher that is not reading never blocks the broadcast under the lock.
+			select {
+			case <-ch:
+			default:
+			}
 			ch <- status
 		}
 		s.statusReportLock.Unlock()

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Serve an endpoint written as `unix:<path>` or `unix://<absolute path>` on a unix socket
+- Fix health `Watch` streams holding a graceful stop until its timeout, and a panic or a deadlock when one of several streams ends
+- Fix the `access_control` middleware panicking on a gRPC call without TLS
+- Fix a data race in `health.Runner.LastStatus`
+
 ## 0.4.3 - 2026-11-06
 
 - Start no observable service when `-j` runs a single job

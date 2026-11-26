@@ -67,6 +67,9 @@ type Reporter interface {
 	// There is only one channel for each reporter instance
 	// The message in channel should be consumed immediately, otherwise the message will be dropped
 	StatusReportChan() chan Status
+
+	// StopChan returns a channel that is closed when the reporter stops reporting
+	StopChan() <-chan struct{}
 }
 
 type Runner interface {
@@ -78,7 +81,7 @@ type Runner interface {
 	// Start starts health check runner and returns first result
 	Start() Status
 
-	// Stop stops health check runner
+	// Stop stops health check runner, it can be called more than once
 	Stop()
 }
 
@@ -261,8 +264,10 @@ type runnerImpl struct {
 
 	opts              *runOptions
 	stop              chan struct{}
+	stopOnce          sync.Once
 	c                 *compositeChecker
 	once              sync.Once
+	lastStatusLock    sync.Mutex
 	lastStatus        Status
 	runningCheckCycle uint32
 	reportChan        chan Status
@@ -282,11 +287,17 @@ func NewRunner(options ...RunOption) Runner {
 }
 
 func (r *runnerImpl) LastStatus() Status {
+	r.lastStatusLock.Lock()
+	defer r.lastStatusLock.Unlock()
 	return r.lastStatus
 }
 
 func (r *runnerImpl) StatusReportChan() chan Status {
 	return r.reportChan
+}
+
+func (r *runnerImpl) StopChan() <-chan struct{} {
+	return r.stop
 }
 
 func (r *runnerImpl) AddCheck(name string, cf CheckFunc) {
@@ -302,11 +313,11 @@ func (r *runnerImpl) Start() Status {
 	go r.run()
 
 	// Return health check result in first round
-	return r.lastStatus
+	return r.LastStatus()
 }
 
 func (r *runnerImpl) Stop() {
-	close(r.stop)
+	r.stopOnce.Do(func() { close(r.stop) })
 }
 
 // run starts an infinite loop to check the health status periodically.
@@ -336,7 +347,8 @@ func (r *runnerImpl) runHealthCheck() {
 	ctx, cancel := context.WithTimeout(context.Background(), r.opts.timeout)
 	defer cancel()
 	status = r.c.Check(ctx)
-	if status.Equal(&r.lastStatus) {
+	lastStatus := r.LastStatus()
+	if status.Equal(&lastStatus) {
 		return
 	}
 
@@ -362,7 +374,9 @@ func (r *runnerImpl) runHealthCheck() {
 		}
 	}
 
+	r.lastStatusLock.Lock()
 	r.lastStatus = status
+	r.lastStatusLock.Unlock()
 	select {
 	case r.reportChan <- status:
 		// success

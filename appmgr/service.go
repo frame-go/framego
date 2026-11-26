@@ -123,6 +123,8 @@ func (s *serviceImpl) AddHealthCheck(name string, check health.CheckFunc) {
 
 func (s *serviceImpl) Run() (err error) {
 	status := s.healthRunner.Start()
+	// Stopping the runner ends open health Watch streams, which a graceful stop of the servers waits for.
+	context.AfterFunc(s.ctx, s.healthRunner.Stop)
 	if status.State != health.StateHealthy {
 		return fmt.Errorf("init_health_check_failed(state=%v,error=%v,source=%s)",
 			status.State, status.Error, status.Source)

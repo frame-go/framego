@@ -1,11 +1,17 @@
 package grpcex
 
 import (
+	"context"
+	"strings"
 	"testing"
 
 	casbin "github.com/casbin/casbin/v3"
 	"github.com/casbin/casbin/v3/model"
 	stringadapter "github.com/casbin/casbin/v3/persist/string-adapter"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/peer"
+	"google.golang.org/grpc/status"
 )
 
 const testPolicy = `
@@ -87,6 +93,23 @@ func TestAccessController(t *testing.T) {
 		if c.checkServiceAccess(test.subject, test.object) != test.result {
 			t.Errorf("check_access_error: %v", test)
 		}
+	}
+}
+
+func TestAccessControllerWithoutAuthInfo(t *testing.T) {
+	c, err := initAccessController()
+	if err != nil {
+		t.Fatalf("init_access_controller_error: %v", err)
+	}
+	ctx := peer.NewContext(context.Background(), &peer.Peer{})
+	info := &grpc.UnaryServerInfo{FullMethod: "/test.Service/Cat1Method1"}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		t.Error("handler_called_without_access")
+		return nil, nil
+	}
+	_, err = c.UnaryServerInterceptor()(ctx, nil, info, handler)
+	if status.Code(err) != codes.Unauthenticated || !strings.Contains(err.Error(), "auth_type_not_supported") {
+		t.Errorf("unexpected_error: %v", err)
 	}
 }
 
