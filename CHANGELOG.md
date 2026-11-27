@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.5 - 2026-11-27
 
 - Allow setting the ID generator's instance ID with `id_generator.instance_id` or `INSTANCE_ID`, and add `uniqueid.NewGeneratorFromInstanceID`
 - Fix `id_generator.key` being written to the log when it fails to parse
