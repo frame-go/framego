@@ -350,6 +350,7 @@ Below are configuration items under `app`.
 | pulsars[].token                      | Token for pulsar auth, optional                                                                                             | `eyJhbGciOiJU...`                     |
 | id_generator                         | ID generatior configuration, optional.                                                                                      |                                       |
 | id_generator.service_id              | Service ID for unique ID generator.                                                                                         | `1`                                   |
+| id_generator.instance_id             | Instance ID for unique ID generator, 0 to 63, unique per `service_id`. <br>Or env `INSTANCE_ID`, else from hostname `-<n>`. | `1`                                   |
 | id_generator.key                     | Encrypt key for unique ID generator, 16 bytes, hex encoded.                                                                 | `c2b4706d47bbddfd6729cb72960c1a3d`    |
 
 ### Observable Service Modules

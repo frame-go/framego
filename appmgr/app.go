@@ -106,11 +106,21 @@ func (a *appImpl) Init() {
 	if a.config.IDGenerator.Key != "" {
 		idGeneratorKey, err := hex.DecodeString(a.config.IDGenerator.Key)
 		if err != nil {
-			log.Logger.Error().Err(err).Str("key", a.config.IDGenerator.Key).Msg("parse_id_encrypt_key_error")
+			log.Logger.Error().Err(err).Msg("parse_id_encrypt_key_error")
 			exitWithError("Parse ID Encrypt Key Error", err)
 			return
 		}
-		a.idGenerator, err = uniqueid.NewGeneratorFromHostName(idGeneratorKey, a.config.IDGenerator.ServiceID, viper.GetBool("debug"))
+		instanceID, err := resolveInstanceID(a.config.IDGenerator.InstanceID)
+		if err != nil {
+			log.Logger.Error().Err(err).Msg("parse_instance_id_env_error")
+			exitWithError("Parse Instance ID Env Error", err)
+			return
+		}
+		if instanceID != nil {
+			a.idGenerator, err = uniqueid.NewGeneratorFromInstanceID(idGeneratorKey, a.config.IDGenerator.ServiceID, *instanceID)
+		} else {
+			a.idGenerator, err = uniqueid.NewGeneratorFromHostName(idGeneratorKey, a.config.IDGenerator.ServiceID, viper.GetBool("debug"))
+		}
 		if err != nil {
 			log.Logger.Error().Err(err).Msg("init_id_generator_error")
 			exitWithError("Init ID Generator Error", err)

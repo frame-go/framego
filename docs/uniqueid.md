@@ -46,8 +46,11 @@ type Generator interface {
 // NewGenerator creates a generator from a secret key and an explicit node id (0..4095).
 func NewGenerator(key []byte, nodeID int) (Generator, error)
 
-// NewGeneratorFromHostName derives the node id from serviceID plus the instance index in the
-// hostname's trailing "-<n>" suffix; pass debug=true to skip the hostname and use index 0.
+// NewGeneratorFromInstanceID derives the node id from serviceID plus an explicit instanceID, each 0..63.
+func NewGeneratorFromInstanceID(key []byte, serviceID int, instanceID int) (Generator, error)
+
+// NewGeneratorFromHostName derives the node id from serviceID plus the instance ID in the
+// hostname's trailing "-<n>" suffix; pass debug=true to skip the hostname and use instance ID 0.
 func NewGeneratorFromHostName(key []byte, serviceID int, debug bool) (Generator, error)
 ```
 
@@ -63,7 +66,7 @@ if err != nil {
 id := gen.NewID() // uniqueid.ID
 ```
 
-In multi-instance deployments, `NewGeneratorFromHostName` derives a distinct node id per instance from the hostname, so every instance mints non-colliding IDs.
+In multi-instance deployments, `NewGeneratorFromHostName` derives a distinct node id per instance from the hostname, so every instance mints non-colliding IDs. With `NewGeneratorFromInstanceID`, give every instance that shares a service ID a different instance ID.
 
 ## Conversion
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Allow setting the ID generator's instance ID with `id_generator.instance_id` or `INSTANCE_ID`, and add `uniqueid.NewGeneratorFromInstanceID`
+- Fix `id_generator.key` being written to the log when it fails to parse
+
 ## 0.4.4 - 2026-11-26
 
 - Serve an endpoint written as `unix:<path>` or `unix://<absolute path>` on a unix socket

@@ -1,7 +1,9 @@
 package appmgr
 
 import (
+	"os"
 	"path"
+	"strconv"
 
 	"github.com/spf13/viper"
 
@@ -56,8 +58,9 @@ type ClientsConfig struct {
 }
 
 type IDGeneratorConfig struct {
-	ServiceID int    `json:"service_id" mapstructure:"service_id"`
-	Key       string `json:"key" mapstructure:"key"`
+	ServiceID  int    `json:"service_id" mapstructure:"service_id"`
+	InstanceID *int   `json:"instance_id" mapstructure:"instance_id"`
+	Key        string `json:"key" mapstructure:"key"`
 }
 
 type AppConfig struct {
@@ -108,4 +111,16 @@ func resolvePathInConfig(filePath string) string {
 	}
 	configDir := path.Dir(configPath)
 	return path.Join(configDir, filePath)
+}
+
+func resolveInstanceID(configured *int) (*int, error) {
+	value := os.Getenv("INSTANCE_ID")
+	if value == "" {
+		return configured, nil
+	}
+	instanceID, err := strconv.Atoi(value)
+	if err != nil {
+		return nil, err
+	}
+	return &instanceID, nil
 }
